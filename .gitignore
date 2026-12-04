@@ -37,3 +37,9 @@ build/
 
 ### Mac OS ###
 .DS_Store
+# Ignore generated database files
+*.db
+*.db-*
+
+# Ignore Maven build files
+target/

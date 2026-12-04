@@ -1,6 +1,9 @@
 package com.example.postsurgeryrecoverylog;
 
-import javafx.animation.FadeTransition;
+import com.example.postsurgeryrecoverylog.database.AccountDatabase;
+import com.example.postsurgeryrecoverylog.recovery.AdvisedActivity;
+import com.example.postsurgeryrecoverylog.recovery.RecoveryEntry;
+import com.example.postsurgeryrecoverylog.recovery.Streak;
 import javafx.animation.ScaleTransition;
 import javafx.animation.TranslateTransition;
 import javafx.application.Application;
@@ -23,10 +26,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.HashSet;
-import java.util.Set;
 
-public class HelloApplication extends Application {
+public class PostSurgeryRecoveryLogApp extends Application {
 
     private Stage stage;
 
@@ -48,110 +49,6 @@ public class HelloApplication extends Application {
 
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("MMM d, yyyy");
-
-
-    //Define class recovery entry, will allow clients to upload note/photo along with
-    //date assosiated
-    private static class RecoveryEntry {
-
-        String type;
-        String note;
-        String photoPath;
-        LocalDate date;
-
-        RecoveryEntry(String type, String note,
-                      String photoPath, LocalDate date) {
-
-            this.type = type;
-            this.note = note;
-            this.photoPath = photoPath;
-            this.date = date;
-        }
-    }
-
-
-    //Define class advised activity, will allow healthcare providers to create an event
-    //with a date and title
-    private static class AdvisedActivity {
-
-        String title;
-        String instructions;
-        LocalDate date;
-        boolean completed;
-        LocalDate completedDate;
-
-        AdvisedActivity(String title, String instructions,
-                        LocalDate date) {
-
-            this.title = title;
-            this.instructions = instructions;
-            this.date = date;
-            this.completed = false;
-            this.completedDate = null;
-        }
-    }
-
-
-    //Tracks consecutive days of recovery logging and completed activities.
-    private static class Streak {
-
-        int recoveryDays;
-        int activityDays;
-
-        Streak(List<RecoveryEntry> entries, List<AdvisedActivity> activities) {
-            recoveryDays = countConsecutiveDays(getRecoveryDates(entries));
-            Set<LocalDate> activityDates = getCompletedActivityDates(activities);
-
-            // Count activity updates recorded by patients.
-            for (RecoveryEntry entry : entries) {
-                if ("Activity Update".equals(entry.type)) {
-                    activityDates.add(entry.date);
-                }
-            }
-
-            activityDays = countConsecutiveDays(activityDates);
-        }
-
-        private static Set<LocalDate> getRecoveryDates(List<RecoveryEntry> entries) {
-            Set<LocalDate> dates = new HashSet<>();
-            for (RecoveryEntry entry : entries) {
-                dates.add(entry.date);
-            }
-            return dates;
-        }
-
-        private static Set<LocalDate> getCompletedActivityDates(
-                List<AdvisedActivity> activities) {
-            Set<LocalDate> dates = new HashSet<>();
-            for (AdvisedActivity activity : activities) {
-                if (activity.completed && activity.completedDate != null) {
-                    dates.add(activity.completedDate);
-                }
-            }
-            return dates;
-        }
-
-        private static int countConsecutiveDays(Set<LocalDate> dates) {
-            LocalDate day = LocalDate.now();
-
-            // Keep yesterday's streak active until the user records something today.
-            if (!dates.contains(day)) {
-                day = day.minusDays(1);
-            }
-
-            int count = 0;
-            while (dates.contains(day)) {
-                count++;
-                day = day.minusDays(1);
-            }
-            return count;
-        }
-
-        boolean hasStreak() {
-            return recoveryDays > 1 || activityDays > 1;
-        }
-    }
-
 
     //Open application with title
     @Override
@@ -1529,15 +1426,23 @@ public class HelloApplication extends Application {
             boolean activitySelected = "Activity Update".equals(selected);
             workoutFields.setVisible(activitySelected);
             workoutFields.setManaged(activitySelected);
+
             boolean mealSelected = "Meal Entry".equals(selected);
             mealFields.setVisible(mealSelected);
             mealFields.setManaged(mealSelected);
+
+            boolean photoSelected = "Recovery Photo".equals(selected);
+
             noteLabel.setText(activitySelected
                     ? "If any, what improvements can I make for next time?"
-                    : mealSelected ? "Meal notes (optional)" : "Recovery Note");
+                    : mealSelected ? "Meal notes (optional)"
+                    : photoSelected ? "Photo Caption (optional)"
+                    : "Recovery Note");
+
             note.setPromptText(activitySelected
                     ? "Anything else you would like to add?"
                     : mealSelected ? "Add details about your meal (optional)..."
+                    : photoSelected ? "Add a caption for your photo (optional)..."
                     : "Describe your recovery progress...");
         });
 
@@ -1563,7 +1468,22 @@ public class HelloApplication extends Application {
                 photoName.setText(file.getName());
             }
         });
+// Show photo upload only when the selected entry type allows photos.
+        addPhoto.setVisible(false);
+        addPhoto.setManaged(false);
+        photoName.setVisible(false);
+        photoName.setManaged(false);
 
+        type.valueProperty().addListener((observable, previous, selected) -> {
+            boolean showPhoto = "Recovery Photo".equals(selected)
+                    || "Activity Update".equals(selected)
+                    || "Meal Entry".equals(selected);
+
+            addPhoto.setVisible(showPhoto);
+            addPhoto.setManaged(showPhoto);
+            photoName.setVisible(showPhoto);
+            photoName.setManaged(showPhoto);
+        });
         Button save = button("Save Recovery Entry", BLUE, "white");
         save.setMaxWidth(Double.MAX_VALUE);
         save.setPrefHeight(48);
@@ -1652,14 +1572,26 @@ public class HelloApplication extends Application {
                 }
                 text = mealSummary.toString();
             }
+// Check required information for recovery notes and photos.
+            if ("Recovery Note".equals(type.getValue()) && text.isEmpty()) {
+                alert("Missing Information", "Please enter a recovery note.");
+                return;
+            }
 
+            if ("Recovery Photo".equals(type.getValue()) && photoPath[0] == null) {
+                alert("Missing Information", "Please select a recovery photo.");
+                return;
+            }
             if (text.isEmpty() && photoPath[0] == null) {
                 alert("Missing Information", "Enter a note or add a photo.");
                 return;
             }
+// Save a photo only when the entry type allows it.
+            String savedPhoto = "Recovery Note".equals(type.getValue())
+                    ? null : photoPath[0];
 
             entries.add(new RecoveryEntry(
-                    type.getValue(), text, photoPath[0], date.getValue()));
+                    type.getValue(), text, savedPhoto, date.getValue()));
             selectedDate = date.getValue();
             listMode = false;
             showHome();

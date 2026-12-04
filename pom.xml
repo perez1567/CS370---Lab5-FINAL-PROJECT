@@ -68,7 +68,7 @@
                         <id>default-cli</id>
                         <configuration>
                             <mainClass>
-                                com.example.postsurgeryrecoverylog/com.example.postsurgeryrecoverylog.HelloApplication
+                                com.example.postsurgeryrecoverylog/com.example.postsurgeryrecoverylog.PostSurgeryRecoveryLogApp
                             </mainClass>
                             <launcher>app</launcher>
                             <jlinkZipName>app</jlinkZipName>
