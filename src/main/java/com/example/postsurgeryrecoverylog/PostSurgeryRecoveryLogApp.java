@@ -10,10 +10,22 @@ import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -26,1400 +38,1886 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 public class PostSurgeryRecoveryLogApp extends Application {
 
-    private Stage stage;
 
-    //Create colors for background
-    private static final String BLUE = "#38588D";
-    private static final String SKY = "#2F8AD8";
-    private static final String PALE = "#E8EFF8";
-    private static final String BG = "#F5F6FA";
+   private Stage stage;
 
-    private final List<RecoveryEntry> entries = new ArrayList<>();
-    private final List<AdvisedActivity> activities = new ArrayList<>();
 
-    //Create date system
-    private LocalDate selectedDate = LocalDate.now();
-    private boolean providerMode = false;
-    private String loggedInName;
-    private boolean listMode = false;
-    private boolean unreadReminder = false;
+   //Create colors for background
+   private static final String BLUE = "#38588D";
+   private static final String SKY = "#2F8AD8";
+   private static final String PALE = "#E8EFF8";
+   private static final String BG = "#F5F6FA";
 
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("MMM d, yyyy");
+
+   private final List<RecoveryEntry> entries = new ArrayList<>();
+   private final List<AdvisedActivity> activities = new ArrayList<>();
+
+
+   //Create date system
+   private LocalDate selectedDate = LocalDate.now();
+   private boolean providerMode = false;
+   private String loggedInName;
+   private boolean listMode = false;
+   private boolean unreadReminder = false;
+
+
+   private static final DateTimeFormatter DATE_FORMAT =
+           DateTimeFormatter.ofPattern("MMM d, yyyy");
 
     //Open application with title
     @Override
     public void start(Stage primaryStage) throws SQLException {
 
-        AccountDatabase.initialize();
-
-        stage = primaryStage;
-
-        stage.setTitle("Post-Surgery Recovery Log");
-        stage.setMinWidth(580);
-        stage.setMinHeight(720);
-
-        showLogin();
-
-        stage.show();
-    }
-
-
-    // Check the patient username and password using the account database.
-    private void showLogin() {
-        BorderPane page = new BorderPane();
-        page.setStyle("-fx-background-color: white;");
-
-        VBox form = new VBox(15);
-        form.setAlignment(Pos.CENTER);
-        form.setPadding(new Insets(35));
-        form.setMaxWidth(420);
-
-        Label title = heading("Post-Surgery Recovery Log");
-        Label subtitle = new Label("Enter your username and password to continue");
-        TextField username = new TextField();
-        username.setPromptText("Username");
-        PasswordField password = new PasswordField();
-        password.setPromptText("Password");
-        Label error = new Label();
-        error.setStyle("-fx-text-fill: #B42318;");
-        error.setWrapText(true);
-
-        Button signIn = button("Log In", BLUE, "white");
-        signIn.setMaxWidth(Double.MAX_VALUE);
-        signIn.setDefaultButton(true);
-        signIn.setOnAction(e -> {
-            String user = username.getText().trim();
-            if (user.isEmpty() || password.getText().isEmpty()) {
-                error.setText("Please enter a username and password.");
-                return;
-            }
-            // Check if the patient account is in the database
-            try {
-                if (!AccountDatabase.login(user, password.getText())) {
-                    error.setText("Invalid username or password.");
-                    password.clear();
-                    return;
-                }
-            } catch (SQLException exception) {
-                error.setText("Unable to access the account database.");
-                return;
-            }
-            loggedInName = user;
-            providerMode = false;
-            password.clear();
-            showHome();
-        });
-
-        form.getChildren().addAll(title, subtitle, fieldLabel("Username"),
-                username, fieldLabel("Password"), password, signIn, error);
-        page.setCenter(form);
-        display(page);
-    }
-
-    private void logout() {
-        loggedInName = null;
-        providerMode = false;
-        showLogin();
-    }
 
-    //UI helpers
-    //includes features for the following: button, vertical box, header, label,
-    //notification display...
-    //...add, more info, alert
-    private Button button(String text, String background,
-                          String foreground) {
+       AccountDatabase.initialize();
 
-        Button b = new Button(text);
 
-        b.setStyle(
-                "-fx-background-color: " + background + ";" +
-                        "-fx-text-fill: " + foreground + ";" +
-                        "-fx-background-radius: 9;" +
-                        "-fx-font-size: 14px;" +
-                        "-fx-cursor: hand;"
-        );
+       stage = primaryStage;
 
-        b.setPadding(new Insets(11, 16, 11, 16));
 
-        b.setOnMouseEntered(e -> {
+       stage.setTitle("Post-Surgery Recovery Log");
+       stage.setMinWidth(580);
+       stage.setMinHeight(720);
 
-            ScaleTransition t =
-                    new ScaleTransition(Duration.millis(120), b);
 
-            t.setToX(1.03);
-            t.setToY(1.03);
-            t.play();
-        });
+       showLogin();
 
-        b.setOnMouseExited(e -> {
 
-            ScaleTransition t =
-                    new ScaleTransition(Duration.millis(120), b);
+       stage.show();
+   }
 
-            t.setToX(1);
-            t.setToY(1);
-            t.play();
-        });
 
-        return b;
-    }
 
 
-    private VBox card() {
+   // Check the patient username and password using the account database.
+   private void showLogin() {
+       BorderPane page = new BorderPane();
+       page.setStyle("-fx-background-color: white;");
 
-        VBox v = new VBox(10);
 
-        v.setPadding(new Insets(17));
-        v.setMaxWidth(Double.MAX_VALUE);
+       VBox form = new VBox(15);
+       form.setAlignment(Pos.CENTER);
+       form.setPadding(new Insets(35));
+       form.setMaxWidth(420);
 
-        v.setStyle(
-                "-fx-background-color: " + BG + ";" +
-                        "-fx-background-radius: 12;" +
-                        "-fx-border-color: #E1E6EE;" +
-                        "-fx-border-radius: 12;"
-        );
 
-        return v;
-    }
+       Label title = heading("Post-Surgery Recovery Log");
+       Label subtitle = new Label("Enter your username and password to continue");
+       TextField username = new TextField();
+       username.setPromptText("Username");
+       PasswordField password = new PasswordField();
+       password.setPromptText("Password");
+       Label error = new Label();
+       error.setStyle("-fx-text-fill: #B42318;");
+       error.setWrapText(true);
 
 
-    private Label heading(String text) {
+       Button signIn = button("Log In", BLUE, "white");
+       signIn.setMaxWidth(Double.MAX_VALUE);
+       signIn.setDefaultButton(true);
+       signIn.setOnAction(e -> {
+           String user = username.getText().trim();
+           if (user.isEmpty() || password.getText().isEmpty()) {
+               error.setText("Please enter a username and password.");
+               return;
+           }
+           // Check if the patient account is in the database
+           try {
+               if (!AccountDatabase.login(user, password.getText())) {
+                   error.setText("Invalid username or password.");
+                   password.clear();
+                   return;
+               }
+           } catch (SQLException exception) {
+               error.setText("Unable to access the account database.");
+               return;
+           }
+           loggedInName = user;
+           providerMode = false;
+           password.clear();
+           showHome();
+       });
 
-        Label l = new Label(text);
 
-        l.setStyle(
-                "-fx-font-size: 21px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + BLUE + ";"
-        );
+       form.getChildren().addAll(title, subtitle, fieldLabel("Username"),
+               username, fieldLabel("Password"), password, signIn, error);
+       page.setCenter(form);
+       display(page);
+   }
 
-        return l;
-    }
 
+   private void logout() {
+       loggedInName = null;
+       providerMode = false;
+       showLogin();
+   }
 
-    private Label section(String text) {
 
-        Label l = new Label(text);
+   //UI helpers
+   //includes features for the following: button, vertical box, header, label,
+   //notification display...
+   //...add, more info, alert
+   private Button button(String text, String background,
+                         String foreground) {
 
-        l.setMaxWidth(Double.MAX_VALUE);
-        l.setPadding(new Insets(12));
 
-        l.setStyle(
-                "-fx-background-color: #F0F0F5;" +
-                        "-fx-text-fill: #666666;" +
-                        "-fx-font-size: 14px;" +
-                        "-fx-font-weight: bold;"
-        );
+       Button b = new Button(text);
 
-        return l;
-    }
 
+       b.setStyle(
+               "-fx-background-color: " + background + ";" +
+                       "-fx-text-fill: " + foreground + ";" +
+                       "-fx-background-radius: 9;" +
+                       "-fx-font-size: 14px;" +
+                       "-fx-cursor: hand;"
+       );
 
-    private Label fieldLabel(String text) {
 
-        Label l = new Label(text);
+       b.setPadding(new Insets(11, 16, 11, 16));
 
-        l.setStyle(
-                "-fx-font-size: 14px;" +
-                        "-fx-font-weight: bold;"
-        );
 
-        return l;
-    }
+       b.setOnMouseEntered(e -> {
 
 
-    private void alert(String title, String message) {
+           ScaleTransition t =
+                   new ScaleTransition(Duration.millis(120), b);
 
-        Alert a = new Alert(Alert.AlertType.WARNING);
 
-        a.setTitle(title);
-        a.setHeaderText(null);
-        a.setContentText(message);
+           t.setToX(1.03);
+           t.setToY(1.03);
+           t.play();
+       });
 
-        a.showAndWait();
-    }
 
+       b.setOnMouseExited(e -> {
 
-    private void info(String title, String message) {
 
-        Alert a = new Alert(Alert.AlertType.INFORMATION);
+           ScaleTransition t =
+                   new ScaleTransition(Duration.millis(120), b);
 
-        a.setTitle(title);
-        a.setHeaderText(null);
-        a.setContentText(message);
 
-        a.showAndWait();
-    }
+           t.setToX(1);
+           t.setToY(1);
+           t.play();
+       });
 
 
-    private void display(BorderPane page) {
-        if (stage.getScene() == null) {
-            stage.setScene(new Scene(page, 580, 720));
-        } else {
-            stage.getScene().setRoot(page);
-        }
-    }
+       return b;
+   }
 
 
-    private BorderPane header(String title, boolean home) {
 
-        BorderPane bar = new BorderPane();
 
-        bar.setPadding(new Insets(14, 18, 14, 18));
+   private VBox card() {
 
-        bar.setStyle(
-                "-fx-background-color: " + BLUE + ";"
-        );
 
+       VBox v = new VBox(10);
 
-        if (!home) {
 
-            Button back =
-                    button("‹ Back", BLUE, "white");
+       v.setPadding(new Insets(17));
+       v.setMaxWidth(Double.MAX_VALUE);
 
-            back.setOnAction(e -> showHome());
 
+       v.setStyle(
+               "-fx-background-color: " + BG + ";" +
+                       "-fx-background-radius: 12;" +
+                       "-fx-border-color: #E1E6EE;" +
+                       "-fx-border-radius: 12;"
+       );
 
-            Label label = new Label(title);
 
-            label.setStyle(
-                    "-fx-text-fill: white;" +
-                            "-fx-font-size: 18px;" +
-                            "-fx-font-weight: bold;"
-            );
+       return v;
+   }
 
 
-            bar.setLeft(back);
-            bar.setCenter(label);
 
-            return bar;
-        }
 
+   private Label heading(String text) {
 
-        Label appName =
-                new Label("Recovery Log");
 
-        appName.setStyle(
-                "-fx-text-fill: white;" +
-                        "-fx-font-size: 19px;" +
-                        "-fx-font-weight: bold;"
-        );
+       Label l = new Label(text);
 
-        bar.setLeft(appName);
 
+       l.setStyle(
+               "-fx-font-size: 21px;" +
+                       "-fx-font-weight: bold;" +
+                       "-fx-text-fill: " + BLUE + ";"
+       );
 
-        Label bell =
-                new Label("🔔");
 
-        bell.setStyle(
-                "-fx-font-size: 25px; -fx-cursor: hand;"
-        );
+       return l;
+   }
 
 
-        Label badge =
-                new Label("1");
 
-        badge.setAlignment(Pos.CENTER);
-        badge.setPrefSize(19, 19);
-        badge.setMaxSize(19, 19);
 
-        badge.setStyle(
-                "-fx-background-color: red;" +
-                        "-fx-background-radius: 20;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-size: 11px;"
-        );
+   private Label section(String text) {
 
-        badge.setVisible(unreadReminder);
 
+       Label l = new Label(text);
 
-        StackPane notification =
-                new StackPane(bell, badge);
 
-        StackPane.setAlignment(
-                badge,
-                Pos.TOP_RIGHT
-        );
+       l.setMaxWidth(Double.MAX_VALUE);
+       l.setPadding(new Insets(12));
 
-        notification.setPrefSize(44, 44);
 
-        notification.setStyle(
-                "-fx-cursor: hand;"
-        );
+       l.setStyle(
+               "-fx-background-color: #F0F0F5;" +
+                       "-fx-text-fill: #666666;" +
+                       "-fx-font-size: 14px;" +
+                       "-fx-font-weight: bold;"
+       );
 
 
-        notification.setOnMouseClicked(e -> {
+       return l;
+   }
 
-            TranslateTransition shake =
-                    new TranslateTransition(
-                            Duration.millis(65),
-                            bell
-                    );
 
-            shake.setFromX(-5);
-            shake.setToX(5);
-            shake.setCycleCount(8);
-            shake.setAutoReverse(true);
-            shake.play();
 
 
-            if (activities.isEmpty()) {
+   private Label fieldLabel(String text) {
 
-                info(
-                        "Notifications",
-                        "No advised activities yet."
-                );
 
-            } else {
+       Label l = new Label(text);
 
-                StringBuilder message =
-                        new StringBuilder();
 
+       l.setStyle(
+               "-fx-font-size: 14px;" +
+                       "-fx-font-weight: bold;"
+       );
 
-                for (AdvisedActivity a : activities) {
 
-                    if (!a.completed) {
+       return l;
+   }
 
-                        message.append("• ")
-                                .append(a.title)
-                                .append(" — ")
-                                .append(
-                                        a.date.format(
-                                                DATE_FORMAT
-                                        )
-                                )
-                                .append("\n");
-                    }
-                }
 
 
-                info(
-                        "Advised Activities",
-                        message.isEmpty()
-                                ? "All activities are completed."
-                                : message.toString()
-                );
-            }
 
+   private void alert(String title, String message) {
 
-            unreadReminder = false;
-            badge.setVisible(false);
-        });
 
+       Alert a = new Alert(Alert.AlertType.WARNING);
 
-        Button add =
-                button("+", BLUE, "white");
 
-        add.setStyle(
-                "-fx-background-color: transparent;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-size: 29px;" +
-                        "-fx-cursor: hand;"
-        );
+       a.setTitle(title);
+       a.setHeaderText(null);
+       a.setContentText(message);
 
 
-        add.setOnAction(e -> {
+       a.showAndWait();
+   }
 
-            if (providerMode) {
 
-                showAddActivity();
 
-            } else {
 
-                showAddEntry();
-            }
-        });
+   private void info(String title, String message) {
 
 
-        HBox actions =
-                new HBox(
-                        10,
-                        notification,
-                        add
-                );
+       Alert a = new Alert(Alert.AlertType.INFORMATION);
 
-        actions.setAlignment(
-                Pos.CENTER_RIGHT
-        );
 
-        bar.setRight(actions);
+       a.setTitle(title);
+       a.setHeaderText(null);
+       a.setContentText(message);
 
-        return bar;
-    }
 
+       a.showAndWait();
+   }
 
-    //General homepage
-    //Will display dashboard, select client(patient or provider)
-    private void showHome() {
 
-        BorderPane page =
-                new BorderPane();
 
-        page.setStyle(
-                "-fx-background-color: white;"
-        );
 
-        page.setTop(
-                header(
-                        "Recovery Log",
-                        true
-                )
-        );
+   private void display(BorderPane page) {
+       if (stage.getScene() == null) {
+           stage.setScene(new Scene(page, 580, 720));
+       } else {
+           stage.getScene().setRoot(page);
+       }
+   }
 
 
-        VBox content =
-                new VBox(16);
 
-        content.setPadding(
-                new Insets(20)
-        );
 
+   private BorderPane header(String title, boolean home) {
 
-        if (loggedInName == null) {
-            showLogin();
-            return;
-        }
 
-        VBox welcome = card();
-        Label welcomeTitle = heading("Welcome, " + loggedInName + "!");
-        Label currentDate = new Label("Today: " + LocalDate.now().format(
-                DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")));
-        Button logoutButton = button("Log Out", PALE, BLUE);
-        logoutButton.setOnAction(e -> logout());
-        welcome.getChildren().addAll(welcomeTitle, currentDate, logoutButton);
-        content.getChildren().add(welcome);
+       BorderPane bar = new BorderPane();
 
-        if (providerMode) {
 
-            buildProviderDashboard(content);
+       bar.setPadding(new Insets(14, 18, 14, 18));
 
-        } else {
 
-            buildPatientDashboard(content);
-        }
+       bar.setStyle(
+               "-fx-background-color: " + BLUE + ";"
+       );
 
 
-        ScrollPane scroll =
-                new ScrollPane(content);
 
-        scroll.setFitToWidth(true);
 
-        scroll.setStyle(
-                "-fx-background: white;" +
-                        "-fx-background-color: white;"
-        );
+       if (!home) {
 
 
-        page.setCenter(scroll);
+           Button back =
+                   button("‹ Back", BLUE, "white");
 
-        display(page);
-    }
 
+           back.setOnAction(e -> showHome());
 
-    //Homepage for PATIENT
-    private void buildPatientDashboard(VBox content) {
 
-        content.getChildren().add(
-                heading("My Recovery")
-        );
 
 
-        //Show positive feedback when the patient records progress on consecutive days.
-        Streak streak = new Streak(entries, activities);
-        VBox streakCard = card();
+           Label label = new Label(title);
 
-        streakCard.getChildren().add(heading("Your Recovery Progress"));
 
-        Label streakMessage;
-        if (streak.hasStreak()) {
-            StringBuilder message = new StringBuilder("Great job, ")
-                    .append(loggedInName).append("! ");
-            if (streak.recoveryDays > 1) {
-                message.append("You updated your recovery log ")
-                        .append(streak.recoveryDays)
-                        .append(" days in a row. ");
-            }
-            if (streak.activityDays > 1) {
-                message.append("You recorded or completed activities ")
-                        .append(streak.activityDays)
-                        .append(" days in a row. ");
-            }
-            message.append("Keep up the great work!");
-            streakMessage = new Label(message.toString());
-            streakMessage.setStyle(
-                    "-fx-font-size: 15px; -fx-font-weight: bold; " +
-                            "-fx-text-fill: #24864A;"
-            );
-        } else {
-            streakMessage = new Label(
-                    "Every update counts! Keep recording your recovery progress. " +
-                            "Your streak will appear here as you build consistency."
-            );
-        }
+           label.setStyle(
+                   "-fx-text-fill: white;" +
+                           "-fx-font-size: 18px;" +
+                           "-fx-font-weight: bold;"
+           );
 
-        streakMessage.setWrapText(true);
 
-        Label recoveryStreak = new Label(
-                "Recovery Log Streak: " + streak.recoveryDays + " days");
 
-        Label activityStreak = new Label(
-                "Activity Streak: " + streak.activityDays + " days");
-        streakCard.getChildren().addAll(
-                streakMessage, recoveryStreak, activityStreak);
-        content.getChildren().add(streakCard);
 
+           bar.setLeft(back);
+           bar.setCenter(label);
 
-        HBox toggles =
-                new HBox(10);
 
+           return bar;
+       }
 
-        Button calendar =
-                button(
-                        "Calendar",
-                        listMode ? PALE : BLUE,
-                        listMode ? BLUE : "white"
-                );
 
 
-        Button list =
-                button(
-                        "List",
-                        listMode ? BLUE : PALE,
-                        listMode ? "white" : BLUE
-                );
 
+       Label appName =
+               new Label("Recovery Log");
 
-        calendar.setOnAction(e -> {
 
-            listMode = false;
+       appName.setStyle(
+               "-fx-text-fill: white;" +
+                       "-fx-font-size: 19px;" +
+                       "-fx-font-weight: bold;"
+       );
 
-            showHome();
-        });
 
+       bar.setLeft(appName);
 
-        list.setOnAction(e -> {
 
-            listMode = true;
 
-            showHome();
-        });
 
+       Label bell =
+               new Label("🔔");
 
-        toggles.getChildren().addAll(
-                calendar,
-                list
-        );
 
-        content.getChildren().add(
-                toggles
-        );
+       bell.setStyle(
+               "-fx-font-size: 25px; -fx-cursor: hand;"
+       );
 
 
-        if (!listMode) {
 
-            content.getChildren().add(
-                    createCalendar()
-            );
-        }
 
+       Label badge =
+               new Label("1");
 
-        content.getChildren().add(
-                section(
-                        "RECOVERY LOG"
-                )
-        );
 
+       badge.setAlignment(Pos.CENTER);
+       badge.setPrefSize(19, 19);
+       badge.setMaxSize(19, 19);
 
-        List<RecoveryEntry> visible =
-                new ArrayList<>();
 
+       badge.setStyle(
+               "-fx-background-color: red;" +
+                       "-fx-background-radius: 20;" +
+                       "-fx-text-fill: white;" +
+                       "-fx-font-size: 11px;"
+       );
 
-        for (RecoveryEntry entry : entries) {
 
-            if (listMode ||
-                    entry.date.equals(
-                            selectedDate
-                    )) {
+       badge.setVisible(unreadReminder);
 
-                visible.add(entry);
-            }
-        }
 
 
-        visible.sort(
-                Comparator.comparing(
-                        (RecoveryEntry e) ->
-                                e.date
-                ).reversed()
-        );
 
+       StackPane notification =
+               new StackPane(bell, badge);
 
-        if (visible.isEmpty()) {
 
-            Label empty =
-                    new Label(
-                            "No recovery entries yet.\n" +
-                                    "Click + to add a note or photo."
-                    );
+       StackPane.setAlignment(
+               badge,
+               Pos.TOP_RIGHT
+       );
 
 
-            empty.setStyle(
-                    "-fx-text-fill: #777777;" +
-                            "-fx-font-size: 15px;"
-            );
+       notification.setPrefSize(44, 44);
 
 
-            content.getChildren().add(
-                    empty
-            );
+       notification.setStyle(
+               "-fx-cursor: hand;"
+       );
 
-        } else {
 
-            for (RecoveryEntry entry :
-                    visible) {
 
-                content.getChildren().add(
-                        entryCard(entry)
-                );
-            }
-        }
 
+       notification.setOnMouseClicked(e -> {
 
-        content.getChildren().add(
-                section(
-                        "ADVISED ACTIVITIES"
-                )
-        );
 
+           TranslateTransition shake =
+                   new TranslateTransition(
+                           Duration.millis(65),
+                           bell
+                   );
 
-        if (activities.isEmpty()) {
 
-            content.getChildren().add(
-                    new Label(
-                            "No activities assigned by the provider."
-                    )
-            );
+           shake.setFromX(-5);
+           shake.setToX(5);
+           shake.setCycleCount(8);
+           shake.setAutoReverse(true);
+           shake.play();
 
-        } else {
 
-            for (AdvisedActivity a :
-                    activities) {
 
-                content.getChildren().add(
-                        activityCard(
-                                a,
-                                true
-                        )
-                );
-            }
-        }
-    }
 
+           if (activities.isEmpty()) {
 
-    //Homepage for PROVIDER
-    //This screen will display options to view calendar, view options to upload photo
-    //or note, or view adv acitivty
-    private void buildProviderDashboard(VBox content) {
 
-        content.getChildren().add(
-                heading(
-                        "Healthcare Provider Dashboard"
-                )
-        );
+               info(
+                       "Notifications",
+                       "No advised activities yet."
+               );
 
 
-        Label description =
-                new Label(
-                        "Review patient recovery notes, view photos, " +
-                                "and create advised activities."
-                );
+           } else {
 
-        description.setWrapText(true);
 
-        description.setStyle(
-                "-fx-text-fill: #777777;"
-        );
+               StringBuilder message =
+                       new StringBuilder();
 
 
-        Button create =
-                button(
-                        "+ Create Advised Activity",
-                        BLUE,
-                        "white"
-                );
 
 
-        create.setOnAction(
-                e -> showAddActivity()
-        );
+               for (AdvisedActivity a : activities) {
 
 
-        content.getChildren().addAll(
-                description,
-                create
-        );
+                   if (!a.completed) {
 
 
-        content.getChildren().add(
-                section(
-                        "PATIENT RECOVERY ENTRIES"
-                )
-        );
+                       message.append("• ")
+                               .append(a.title)
+                               .append(" — ")
+                               .append(
+                                       a.date.format(
+                                               DATE_FORMAT
+                                       )
+                               )
+                               .append("\n");
+                   }
+               }
 
 
-        if (entries.isEmpty()) {
 
-            content.getChildren().add(
-                    new Label(
-                            "No patient entries have been added."
-                    )
-            );
 
-        } else {
+               info(
+                       "Advised Activities",
+                       message.isEmpty()
+                               ? "All activities are completed."
+                               : message.toString()
+               );
+           }
 
-            List<RecoveryEntry> sorted =
-                    new ArrayList<>(
-                            entries
-                    );
 
 
-            sorted.sort(
-                    Comparator.comparing(
-                            (RecoveryEntry e) ->
-                                    e.date
-                    ).reversed()
-            );
 
+           unreadReminder = false;
+           badge.setVisible(false);
+       });
 
-            for (RecoveryEntry entry :
-                    sorted) {
 
-                content.getChildren().add(
-                        entryCard(entry)
-                );
-            }
-        }
 
 
-        content.getChildren().add(
-                section(
-                        "PROVIDER ADVISED ACTIVITIES"
-                )
-        );
+       HBox actions = new HBox(10);
+actions.setAlignment(Pos.CENTER_RIGHT);
+actions.getChildren().add(notification);
 
 
-        if (activities.isEmpty()) {
+bar.setRight(actions);
+       return bar;
+   }
 
-            content.getChildren().add(
-                    new Label(
-                            "No advised activities created yet."
-                    )
-            );
 
-        } else {
 
-            for (AdvisedActivity a :
-                    activities) {
 
-                content.getChildren().add(
-                        activityCard(
-                                a,
-                                false
-                        )
-                );
-            }
-        }
-    }
+   //General homepage
+   //Will display dashboard, select client(patient or provider)
+   private void showHome() {
 
 
-    //Create calendar
-    //Will be able present weekly view -> List days of the week and dates
-    //Will be able to change the date
-    private VBox createCalendar() {
+       BorderPane page =
+               new BorderPane();
 
-        VBox box =
-                new VBox(15);
 
-        box.setAlignment(
-                Pos.CENTER
-        );
+       page.setStyle(
+               "-fx-background-color: white;"
+       );
 
-        box.setPadding(
-                new Insets(15)
-        );
 
-        box.setStyle(
-                "-fx-background-color: " +
-                        BG + ";" +
-                        "-fx-background-radius: 12;"
-        );
+       page.setTop(
+               header(
+                       "Recovery Log",
+                       true
+               )
+       );
 
 
-        HBox nav =
-                new HBox(22);
 
-        nav.setAlignment(
-                Pos.CENTER
-        );
 
+       VBox content =
+               new VBox(16);
 
-        Button previous =
-                button(
-                        "‹",
-                        "white",
-                        BLUE
-                );
 
+       content.setPadding(
+               new Insets(20)
+       );
 
-        Button next =
-                button(
-                        "›",
-                        "white",
-                        BLUE
-                );
 
 
-        Label month =
-                new Label(
-                        selectedDate.format(
-                                DateTimeFormatter.ofPattern(
-                                        "MMMM yyyy"
-                                )
-                        )
-                );
 
+       if (loggedInName == null) {
+           showLogin();
+           return;
+       }
 
-        month.setStyle(
-                "-fx-font-size: 21px;" +
-                        "-fx-text-fill: " +
-                        BLUE + ";"
-        );
 
+       VBox welcome = card();
+       Label welcomeTitle = heading("Welcome, " + loggedInName + "!");
+       Label currentDate = new Label("Today: " + LocalDate.now().format(
+               DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")));
+       Button logoutButton = button("Log Out", PALE, BLUE);
+       logoutButton.setOnAction(e -> logout());
+       welcome.getChildren().addAll(welcomeTitle, currentDate, logoutButton);
+       content.getChildren().add(welcome);
 
-        previous.setOnAction(e -> {
 
-            selectedDate =
-                    selectedDate.minusWeeks(1);
+       if (providerMode) {
 
-            showHome();
-        });
 
+           buildProviderDashboard(content);
 
-        next.setOnAction(e -> {
 
-            selectedDate =
-                    selectedDate.plusWeeks(1);
+       } else {
 
-            showHome();
-        });
 
+           buildPatientDashboard(content);
+       }
 
-        nav.getChildren().addAll(
-                previous,
-                month,
-                next
-        );
 
 
-        GridPane grid =
-                new GridPane();
 
-        grid.setAlignment(
-                Pos.CENTER
-        );
+       ScrollPane scroll =
+               new ScrollPane(content);
 
-        grid.setHgap(8);
-        grid.setVgap(8);
 
+       scroll.setFitToWidth(true);
 
-        String[] names = {
-                "Sun",
-                "Mon",
-                "Tue",
-                "Wed",
-                "Thu",
-                "Fri",
-                "Sat"
-        };
 
+       scroll.setStyle(
+               "-fx-background: white;" +
+                       "-fx-background-color: white;"
+       );
 
-        LocalDate sunday =
-                selectedDate.minusDays(
-                        selectedDate
-                                .getDayOfWeek()
-                                .getValue() % 7
-                );
 
 
-        for (int i = 0;
-             i < 7;
-             i++) {
 
-            LocalDate date =
-                    sunday.plusDays(i);
+       page.setCenter(scroll);
 
 
-            VBox day =
-                    new VBox(6);
+       display(page);
+   }
 
-            day.setAlignment(
-                    Pos.CENTER
-            );
 
-            day.setPrefWidth(55);
 
 
-            Label name =
-                    new Label(
-                            names[i]
-                    );
+   //Homepage for PATIENT
+   private VBox createDailyCheckInCard() {
+       LocalDate checkInDate = LocalDate.now();
+       RecoveryEntry existingEntry = entries.stream()
+               .filter(entry -> "Daily Check-In".equals(entry.type)
+                       && checkInDate.equals(entry.date))
+               .findFirst()
+               .orElse(null);
 
-            name.setStyle(
-                    "-fx-text-fill: " +
-                            BLUE + ";"
-            );
 
+       VBox checkInCard = card();
+       checkInCard.getChildren().addAll(
+               heading("How are you feeling today?"),
+               new Label(checkInDate.format(DATE_FORMAT)));
 
-            Button dateButton =
-                    new Button(
-                            String.valueOf(
-                                    date.getDayOfMonth()
-                            )
-                    );
 
+       ComboBox<Integer> pain = new ComboBox<>();
+       ComboBox<Integer> stress = new ComboBox<>();
+       for (int score = 0; score <= 10; score++) {
+           pain.getItems().add(score);
+           stress.getItems().add(score);
+       }
+       pain.setPromptText("Select pain level");
+       stress.setPromptText("Select stress level");
+       pain.setMaxWidth(Double.MAX_VALUE);
+       stress.setMaxWidth(Double.MAX_VALUE);
 
-            dateButton.setPrefSize(
-                    42,
-                    42
-            );
 
+       TextArea checkInNote = new TextArea();
+       checkInNote.setPromptText("Anything you would like to add?");
+       checkInNote.setWrapText(true);
+       checkInNote.setPrefRowCount(3);
 
-            boolean selected =
-                    date.equals(
-                            selectedDate
-                    );
 
+       Label error = new Label();
+       error.setStyle("-fx-text-fill: #B42318;");
+       error.setWrapText(true);
+       error.setVisible(false);
+       error.setManaged(false);
 
-            dateButton.setStyle(
-                    "-fx-background-color: " +
-                            (selected
-                                    ? SKY
-                                    : "white") + ";" +
 
-                            "-fx-text-fill: " +
-                            (selected
-                                    ? "white"
-                                    : "#333333") + ";" +
+       Button saveCheckIn = button("Save Check-In", BLUE, "white");
+       VBox fields = new VBox(10,
+               new Label("Optional daily check-in"),
+               fieldLabel("Pain level (0 = no pain, 10 = highest pain)"),
+               pain,
+               fieldLabel("Stress level (0 = no stress, 10 = highest stress)"),
+               stress,
+               fieldLabel("Anything to add? (optional)"),
+               checkInNote, error, saveCheckIn);
 
-                            "-fx-background-radius: 50;" +
-                            "-fx-cursor: hand;"
-            );
 
+       Label completed = new Label("✓ Today's check-in completed");
+       completed.setStyle("-fx-text-fill: #24864A; -fx-font-weight: bold;");
+       Label summary = new Label();
+       summary.setWrapText(true);
+       Button editCheckIn = button("Edit", PALE, BLUE);
+       VBox savedDetails = new VBox(10, completed, summary, editCheckIn);
 
-            dateButton.setOnAction(e -> {
 
-                selectedDate = date;
+       if (existingEntry != null) {
+           pain.setValue(existingEntry.painLevel);
+           stress.setValue(existingEntry.stressLevel);
+           checkInNote.setText(existingEntry.note);
+           summary.setText("Pain: " + existingEntry.painLevel + "/10"
+                   + "   Stress: " + existingEntry.stressLevel + "/10");
+       }
+       fields.setVisible(existingEntry == null);
+       fields.setManaged(existingEntry == null);
+       savedDetails.setVisible(existingEntry != null);
+       savedDetails.setManaged(existingEntry != null);
 
-                showHome();
-            });
 
+       editCheckIn.setOnAction(event -> {
+           savedDetails.setVisible(false);
+           savedDetails.setManaged(false);
+           fields.setVisible(true);
+           fields.setManaged(true);
+           pain.requestFocus();
+       });
 
-            day.getChildren().addAll(
-                    name,
-                    dateButton
-            );
 
+       saveCheckIn.setOnAction(event -> {
+           if (!checkInDate.equals(LocalDate.now())) {
+               showHome();
+               return;
+           }
+           if (pain.getValue() == null || stress.getValue() == null) {
+               error.setText("Select both pain and stress levels to save.");
+               error.setVisible(true);
+               error.setManaged(true);
+               return;
+           }
+           RecoveryEntry entry = existingEntry;
+           if (entry == null) {
+               entry = new RecoveryEntry("Daily Check-In", "", null, checkInDate);
+               entries.add(entry);
+           }
+           entry.painLevel = pain.getValue();
+           entry.stressLevel = stress.getValue();
+           entry.note = checkInNote.getText().trim();
+           selectedDate = checkInDate;
+           listMode = false;
+           showHome();
+       });
+       checkInCard.getChildren().addAll(fields, savedDetails);
+       return checkInCard;
+   }
 
-            grid.add(
-                    day,
-                    i,
-                    0
-            );
-        }
 
+   private void buildPatientDashboard(VBox content) {
 
-        box.getChildren().addAll(
-                nav,
-                grid
-        );
 
+       content.getChildren().add(
+               heading("My Recovery")
+       );
+       content.getChildren().add(createDailyCheckInCard());
 
-        return box;
-    }
 
 
-    //Recovery card
-    private VBox entryCard(
-            RecoveryEntry entry) {
 
-        VBox box =
-                card();
+       //Show positive feedback when the patient records progress on consecutive days.
+       Streak streak = new Streak(entries, activities);
+       VBox streakCard = card();
 
 
-        Label title =
-                heading(
-                        entry.type
-                );
+       streakCard.getChildren().add(heading("Your Recovery Progress"));
 
 
-        title.setStyle(
-                "-fx-font-size: 17px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " +
-                        BLUE + ";"
-        );
+       Label streakMessage;
+       if (streak.hasStreak()) {
+           StringBuilder message = new StringBuilder("Great job, ")
+                   .append(loggedInName).append("! ");
+           if (streak.recoveryDays > 1) {
+               message.append("You updated your recovery log ")
+                       .append(streak.recoveryDays)
+                       .append(" days in a row. ");
+           }
+           if (streak.activityDays > 1) {
+               message.append("You recorded or completed activities ")
+                       .append(streak.activityDays)
+                       .append(" days in a row. ");
+           }
+           message.append("Keep up the great work!");
+           streakMessage = new Label(message.toString());
+           streakMessage.setStyle(
+                   "-fx-font-size: 15px; -fx-font-weight: bold; " +
+                           "-fx-text-fill: #24864A;"
+           );
+       } else {
+           streakMessage = new Label(
+                   "Every update counts! Keep recording your recovery progress. " +
+                           "Your streak will appear here as you build consistency."
+           );
+       }
 
 
-        Label date =
-                new Label(
-                        entry.date.format(
-                                DATE_FORMAT
-                        )
-                );
+       streakMessage.setWrapText(true);
 
 
-        date.setStyle(
-                "-fx-text-fill: #777777;"
-        );
+       Label recoveryStreak = new Label(
+               "Recovery Log Streak: " + streak.recoveryDays + " days");
 
 
-        box.getChildren().addAll(
-                title,
-                date
-        );
+       Label activityStreak = new Label(
+               "Activity Streak: " + streak.activityDays + " days");
+       streakCard.getChildren().addAll(
+               streakMessage, recoveryStreak, activityStreak);
+       content.getChildren().add(streakCard);
 
 
-        if (!entry.note.isBlank()) {
 
-            Label note =
-                    new Label(
-                            entry.note
-                    );
 
-            note.setWrapText(true);
+       Button calendar = button(
+       "Calendar",
+       listMode ? "white" : PALE,
+       BLUE
+);
 
-            box.getChildren().add(
-                    note
-            );
-        }
 
+Button list = button(
+       "List",
+       listMode ? PALE : "white",
+       BLUE
+);
 
-        if (entry.photoPath != null) {
 
-            Button view =
-                    button(
-                            "📷 View Photo",
-                            PALE,
-                            BLUE
-                    );
+calendar.setOnAction(e -> {
+   listMode = false;
+   showHome();
+});
 
 
-            view.setOnAction(
-                    e ->
-                            viewPhoto(
-                                    entry.photoPath
-                            )
-            );
+list.setOnAction(e -> {
+   listMode = true;
+   showHome();
+});
 
 
-            box.getChildren().add(
-                    view
-            );
-        }
+HBox viewButtons = new HBox(10, calendar, list);
+viewButtons.setAlignment(Pos.CENTER_LEFT);
 
 
-        return box;
-    }
+Button addEntry = button(
+       "+ Add Recovery Entry",
+       BLUE,
+       "white"
+);
 
 
-    //Be able to view photo/select
-    //Check if the photo file exists
-    private void viewPhoto(
-            String photoPath) {
+addEntry.setOnAction(e -> showAddEntry());
 
-        File file =
-                new File(photoPath);
 
+BorderPane recoveryControls = new BorderPane();
+recoveryControls.setLeft(viewButtons);
+recoveryControls.setRight(addEntry);
 
-        if (!file.isFile()) {
 
-            alert(
-                    "Photo Error",
-                    "The photo file was not found."
-            );
+BorderPane.setAlignment(viewButtons, Pos.CENTER_LEFT);
+BorderPane.setAlignment(addEntry, Pos.CENTER_RIGHT);
+BorderPane.setMargin(addEntry, new Insets(0, 0, 0, 20));
 
-            return;
-        }
 
+content.getChildren().add(recoveryControls);
 
-        Image image =
-                new Image(
-                        file.toURI()
-                                .toString(),
-                        false
-                );
 
 
-        if (image.isError()) {
 
-            alert(
-                    "Photo Error",
-                    "Unable to open this photo."
-            );
+       if (!listMode) {
 
-            return;
-        }
 
+           content.getChildren().add(
+                   createCalendar()
+           );
+       }
 
-        ImageView imageView =
-                new ImageView(image);
 
-        imageView.setPreserveRatio(true);
-        imageView.setFitWidth(700);
-        imageView.setFitHeight(520);
 
 
-        StackPane viewer =
-                new StackPane(
-                        imageView
-                );
+       content.getChildren().add(
+               section(
+                       "RECOVERY LOG"
+               )
+       );
 
-        viewer.setPadding(
-                new Insets(20)
-        );
 
-        viewer.setStyle(
-                "-fx-background-color: #202020;"
-        );
 
 
-        Stage photoWindow =
-                new Stage();
+       List<RecoveryEntry> visible =
+               new ArrayList<>();
 
-        photoWindow.initOwner(stage);
 
-        photoWindow.initModality(
-                Modality.NONE
-        );
 
-        photoWindow.setTitle(
-                "View Recovery Photo"
-        );
 
-        photoWindow.setScene(
-                new Scene(
-                        viewer,
-                        750,
-                        570
-                )
-        );
+       for (RecoveryEntry entry : entries) {
 
 
-        photoWindow.show();
-    }
+           if (listMode ||
+                   entry.date.equals(
+                           selectedDate
+                   )) {
 
 
-    //Activity card
-    private VBox activityCard(
-            AdvisedActivity a,
-            boolean patientView) {
+               visible.add(entry);
+           }
+       }
 
-        VBox box =
-                card();
 
 
-        Label title =
-                heading(
-                        a.title
-                );
 
+       visible.sort(
+               Comparator.comparing(
+                       (RecoveryEntry e) ->
+                               e.date
+               ).reversed()
+       );
 
-        title.setStyle(
-                "-fx-font-size: 17px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " +
-                        BLUE + ";"
-        );
 
 
-        Label date =
-                new Label(
-                        "Advised for: " +
-                                a.date.format(
-                                        DATE_FORMAT
-                                )
-                );
 
+       if (visible.isEmpty()) {
 
-        Label instructions =
-                new Label(
-                        a.instructions
-                );
 
-        instructions.setWrapText(true);
+           Label empty =
+                   new Label(
+                           "No recovery entries yet.\n" +
+                                   "Click + to add a note or photo."
+                   );
 
 
-        Label status =
-                new Label(
-                        a.completed
-                                ? "Status: Completed"
-                                : "Status: Pending"
-                );
 
 
-        status.setStyle(
-                "-fx-text-fill: " +
-                        (a.completed
-                                ? "#24864A"
-                                : "#B7791F") +
-                        ";"
-        );
+           empty.setStyle(
+                   "-fx-text-fill: #777777;" +
+                           "-fx-font-size: 15px;"
+           );
 
 
-        box.getChildren().addAll(
-                title,
-                date,
-                instructions,
-                status
-        );
 
 
-        if (patientView) {
+           content.getChildren().add(
+                   empty
+           );
 
-            Button update =
-                    button(
-                            a.completed
-                                    ? "Mark Pending"
-                                    : "Mark Completed",
-                            BLUE,
-                            "white"
-                    );
 
+       } else {
 
-            update.setOnAction(e -> {
 
-                a.completed =
-                        !a.completed;
+           for (RecoveryEntry entry :
+                   visible) {
 
-                a.completedDate = a.completed ? LocalDate.now() : null;
 
-                showHome();
-            });
+               content.getChildren().add(
+                       entryCard(entry)
+               );
+           }
+       }
 
 
-            box.getChildren().add(
-                    update
-            );
-        }
 
 
-        return box;
-    }
+       content.getChildren().add(
+               section(
+                       "ADVISED ACTIVITIES"
+               )
+       );
 
 
-    //Create entry for Patients
-    //Will allow to select either note or photo
-    //Will allow to add caption
-    //If selecting photo, will choose from local computer
-    //Missing information will prompt user an alert
-    private void showAddEntry() {
-        BorderPane page = new BorderPane();
-        page.setStyle("-fx-background-color: white;");
-        page.setTop(header("New Recovery Entry", false));
 
-        VBox form = new VBox(17);
-        form.setPadding(new Insets(30));
 
-        DatePicker date = new DatePicker(selectedDate);
-        date.setMaxWidth(Double.MAX_VALUE);
+       if (activities.isEmpty()) {
 
-        ComboBox<String> type = new ComboBox<>();
-        type.getItems().addAll("Recovery Note", "Recovery Photo", "Activity Update", "Meal Entry");
-        type.setPromptText("Select entry type");
-        type.setMaxWidth(Double.MAX_VALUE);
 
-        // Workout information
-        TextField workoutName = new TextField();
-        workoutName.setPromptText("Example: walking or prescribed exercises");
+           content.getChildren().add(
+                   new Label(
+                           "No activities assigned by the provider."
+                   )
+           );
 
-        TextField workoutMinutes = new TextField();
-        workoutMinutes.setPromptText("Enter whole minutes, for example 15");
 
-        ComboBox<String> effort = new ComboBox<>();
-        effort.getItems().addAll("Light", "Moderate", "Hard");
-        effort.setPromptText("Select effort level");
-        effort.setMaxWidth(Double.MAX_VALUE);
+       } else {
 
-        // Recovery questions
-        ComboBox<Integer> discomfort = new ComboBox<>();
-        for (int score = 0; score <= 10; score++) {
-            discomfort.getItems().add(score);
-        }
-        discomfort.setPromptText("Select a score");
-        discomfort.setMaxWidth(Double.MAX_VALUE);
 
-        ComboBox<String> planFollowed = new ComboBox<>();
-        planFollowed.getItems().addAll("Yes", "Partly", "No", "No plan assigned");
-        planFollowed.setPromptText("Select an answer");
-        planFollowed.setMaxWidth(Double.MAX_VALUE);
+           for (AdvisedActivity a :
+                   activities) {
 
-        TextArea feedback = new TextArea();
-        feedback.setPromptText("What felt difficult, or what would you like "
-                + "your provider to know?");
-        feedback.setWrapText(true);
-        feedback.setPrefRowCount(3);
 
-        VBox workoutFields = new VBox(
-                10,
-                fieldLabel("Workout / activity name"), workoutName,
-                fieldLabel("Duration (minutes)"), workoutMinutes,
-                fieldLabel("How demanding was the activity?"), effort,
-                fieldLabel("Discomfort during activity (0 = none, 10 = highest)"), discomfort,
-                fieldLabel("Did you follow your assigned activity plan?"), planFollowed,
-                fieldLabel("Feedback or questions (optional)"), feedback
-        );
-        workoutFields.setStyle("-fx-background-color: #F0F5FC;"
-                + "-fx-background-radius: 12;"
-                + "-fx-padding: 18;");
-        workoutFields.setVisible(false);
-        workoutFields.setManaged(false);
+               content.getChildren().add(
+                       activityCard(
+                               a,
+                               true
+                       )
+               );
+           }
+       }
+   }
 
-        // Pedro's meal tracking: meal type, name, macronutrients and optional photo.
-        ComboBox<String> mealType = new ComboBox<>();
-        mealType.getItems().addAll("Breakfast", "Lunch", "Dinner", "Snack");
-        mealType.setPromptText("Select meal type");
-        mealType.setMaxWidth(Double.MAX_VALUE);
 
-        TextField mealName = new TextField();
-        mealName.setPromptText("Example: Chicken and rice");
-        TextField protein = new TextField();
-        protein.setPromptText("Protein in grams (e.g. 25)");
-        TextField carbs = new TextField();
-        carbs.setPromptText("Carbs in grams (e.g. 40)");
-        TextField fat = new TextField();
-        fat.setPromptText("Fat in grams (e.g. 10)");
 
-        VBox mealFields = new VBox(10,
-                fieldLabel("Meal type"), mealType,
-                fieldLabel("Meal name"), mealName,
-                fieldLabel("Protein (g)"), protein,
-                fieldLabel("Carbohydrates (g)"), carbs,
-                fieldLabel("Fat (g)"), fat
-        );
-        mealFields.setStyle("-fx-background-color: #F0F5FC;"
-                + "-fx-background-radius: 12; -fx-padding: 18;");
-        mealFields.setVisible(false);
-        mealFields.setManaged(false);
 
-        Label noteLabel = fieldLabel("Recovery Note");
-        TextArea note = new TextArea();
-        note.setPromptText("Describe your recovery progress...");
-        note.setWrapText(true);
-        note.setPrefHeight(170);
+   //Homepage for PROVIDER
+   //This screen will display options to view calendar, view options to upload photo
+   //or note, or view adv acitivty
+   private void buildProviderDashboard(VBox content) {
+
+
+       content.getChildren().add(
+               heading(
+                       "Healthcare Provider Dashboard"
+               )
+       );
+
+
+
+
+       Label description =
+               new Label(
+                       "Review patient recovery notes, view photos, " +
+                               "and create advised activities."
+               );
+
+
+       description.setWrapText(true);
+
+
+       description.setStyle(
+               "-fx-text-fill: #777777;"
+       );
+
+
+
+
+       Button create =
+               button(
+                       "+ Create Advised Activity",
+                       BLUE,
+                       "white"
+               );
+
+
+
+
+       create.setOnAction(
+               e -> showAddActivity()
+       );
+
+
+
+
+       content.getChildren().addAll(
+               description,
+               create
+       );
+
+
+
+
+       content.getChildren().add(
+               section(
+                       "PATIENT RECOVERY ENTRIES"
+               )
+       );
+
+
+
+
+       if (entries.isEmpty()) {
+
+
+           content.getChildren().add(
+                   new Label(
+                           "No patient entries have been added."
+                   )
+           );
+
+
+       } else {
+
+
+           List<RecoveryEntry> sorted =
+                   new ArrayList<>(
+                           entries
+                   );
+
+
+
+
+           sorted.sort(
+                   Comparator.comparing(
+                           (RecoveryEntry e) ->
+                                   e.date
+                   ).reversed()
+           );
+
+
+
+
+           for (RecoveryEntry entry :
+                   sorted) {
+
+
+               content.getChildren().add(
+                       entryCard(entry)
+               );
+           }
+       }
+
+
+
+
+       content.getChildren().add(
+               section(
+                       "PROVIDER ADVISED ACTIVITIES"
+               )
+       );
+
+
+
+
+       if (activities.isEmpty()) {
+
+
+           content.getChildren().add(
+                   new Label(
+                           "No advised activities created yet."
+                   )
+           );
+
+
+       } else {
+
+
+           for (AdvisedActivity a :
+                   activities) {
+
+
+               content.getChildren().add(
+                       activityCard(
+                               a,
+                               false
+                       )
+               );
+           }
+       }
+   }
+
+
+
+
+   //Create calendar
+   //Will be able present weekly view -> List days of the week and dates
+   //Will be able to change the date
+   private VBox createCalendar() {
+
+
+       VBox box =
+               new VBox(15);
+
+
+       box.setAlignment(
+               Pos.CENTER
+       );
+
+
+       box.setPadding(
+               new Insets(15)
+       );
+
+
+       box.setStyle(
+               "-fx-background-color: " +
+                       BG + ";" +
+                       "-fx-background-radius: 12;"
+       );
+
+
+
+
+       HBox nav =
+               new HBox(22);
+
+
+       nav.setAlignment(
+               Pos.CENTER
+       );
+
+
+
+
+       Button previous =
+               button(
+                       "‹",
+                       "white",
+                       BLUE
+               );
+
+
+
+
+       Button next =
+               button(
+                       "›",
+                       "white",
+                       BLUE
+               );
+
+
+
+
+       Label month =
+               new Label(
+                       selectedDate.format(
+                               DateTimeFormatter.ofPattern(
+                                       "MMMM yyyy"
+                               )
+                       )
+               );
+
+
+
+
+       month.setStyle(
+               "-fx-font-size: 21px;" +
+                       "-fx-text-fill: " +
+                       BLUE + ";"
+       );
+
+
+
+
+       previous.setOnAction(e -> {
+
+
+           selectedDate =
+                   selectedDate.minusWeeks(1);
+
+
+           showHome();
+       });
+
+
+
+
+       next.setOnAction(e -> {
+
+
+           selectedDate =
+                   selectedDate.plusWeeks(1);
+
+
+           showHome();
+       });
+
+
+
+
+       nav.getChildren().addAll(
+               previous,
+               month,
+               next
+       );
+
+
+
+
+       GridPane grid =
+               new GridPane();
+
+
+       grid.setAlignment(
+               Pos.CENTER
+       );
+
+
+       grid.setHgap(8);
+       grid.setVgap(8);
+
+
+
+
+       String[] names = {
+               "Sun",
+               "Mon",
+               "Tue",
+               "Wed",
+               "Thu",
+               "Fri",
+               "Sat"
+       };
+
+
+
+
+       LocalDate sunday =
+               selectedDate.minusDays(
+                       selectedDate
+                               .getDayOfWeek()
+                               .getValue() % 7
+               );
+
+
+
+
+       for (int i = 0;
+            i < 7;
+            i++) {
+
+
+           LocalDate date =
+                   sunday.plusDays(i);
+
+
+
+
+           VBox day =
+                   new VBox(6);
+
+
+           day.setAlignment(
+                   Pos.CENTER
+           );
+
+
+           day.setPrefWidth(55);
+
+
+
+
+           Label name =
+                   new Label(
+                           names[i]
+                   );
+
+
+           name.setStyle(
+                   "-fx-text-fill: " +
+                           BLUE + ";"
+           );
+
+
+
+
+           Button dateButton =
+                   new Button(
+                           String.valueOf(
+                                   date.getDayOfMonth()
+                           )
+                   );
+
+
+
+
+           dateButton.setPrefSize(
+                   42,
+                   42
+           );
+
+
+
+
+           boolean selected =
+                   date.equals(
+                           selectedDate
+                   );
+
+
+
+
+           dateButton.setStyle(
+                   "-fx-background-color: " +
+                           (selected
+                                   ? SKY
+                                   : "white") + ";" +
+
+
+                           "-fx-text-fill: " +
+                           (selected
+                                   ? "white"
+                                   : "#333333") + ";" +
+
+
+                           "-fx-background-radius: 50;" +
+                           "-fx-cursor: hand;"
+           );
+
+
+
+
+           dateButton.setOnAction(e -> {
+
+
+               selectedDate = date;
+
+
+               showHome();
+           });
+
+
+
+
+           day.getChildren().addAll(
+                   name,
+                   dateButton
+           );
+
+
+
+
+           grid.add(
+                   day,
+                   i,
+                   0
+           );
+       }
+
+
+
+
+       box.getChildren().addAll(
+               nav,
+               grid
+       );
+
+
+
+
+       return box;
+   }
+
+
+
+
+   //Recovery card
+   private VBox entryCard(
+           RecoveryEntry entry) {
+       if ("Daily Check-In".equals(entry.type)) {
+           VBox checkInEntry = card();
+           Label scores = new Label(
+                   "Pain: " + entry.painLevel + "/10"
+                           + "\nStress: " + entry.stressLevel + "/10");
+           scores.setWrapText(true);
+           checkInEntry.getChildren().addAll(
+                   heading("Daily Check-In"),
+                   new Label(entry.date.format(DATE_FORMAT)),
+                   scores);
+           if (entry.note != null && !entry.note.isBlank()) {
+               Label savedNote = new Label(entry.note);
+               savedNote.setWrapText(true);
+               checkInEntry.getChildren().add(savedNote);
+           }
+           return checkInEntry;
+       }
+
+
+
+
+       VBox box =
+               card();
+
+
+
+
+       Label title =
+               heading(
+                       entry.type
+               );
+
+
+
+
+       title.setStyle(
+               "-fx-font-size: 17px;" +
+                       "-fx-font-weight: bold;" +
+                       "-fx-text-fill: " +
+                       BLUE + ";"
+       );
+
+
+
+
+       Label date =
+               new Label(
+                       entry.date.format(
+                               DATE_FORMAT
+                       )
+               );
+
+
+
+
+       date.setStyle(
+               "-fx-text-fill: #777777;"
+       );
+
+
+
+
+       box.getChildren().addAll(
+               title,
+               date
+       );
+
+
+
+
+       if (!entry.note.isBlank()) {
+
+
+           Label note =
+                   new Label(
+                           entry.note
+                   );
+
+
+           note.setWrapText(true);
+
+
+           box.getChildren().add(
+                   note
+           );
+       }
+
+
+
+
+       if (entry.photoPath != null) {
+
+
+           Button view =
+                   button(
+                           "📷 View Photo",
+                           PALE,
+                           BLUE
+                   );
+
+
+
+
+           view.setOnAction(
+                   e ->
+                           viewPhoto(
+                                   entry.photoPath
+                           )
+           );
+
+
+
+
+           box.getChildren().add(
+                   view
+           );
+       }
+
+
+
+
+       return box;
+   }
+
+
+
+
+   //Be able to view photo/select
+   //Check if the photo file exists
+   private void viewPhoto(
+           String photoPath) {
+
+
+       File file =
+               new File(photoPath);
+
+
+
+
+       if (!file.isFile()) {
+
+
+           alert(
+                   "Photo Error",
+                   "The photo file was not found."
+           );
+
+
+           return;
+       }
+
+
+
+
+       Image image =
+               new Image(
+                       file.toURI()
+                               .toString(),
+                       false
+               );
+
+
+
+
+       if (image.isError()) {
+
+
+           alert(
+                   "Photo Error",
+                   "Unable to open this photo."
+           );
+
+
+           return;
+       }
+
+
+
+
+       ImageView imageView =
+               new ImageView(image);
+
+
+       imageView.setPreserveRatio(true);
+       imageView.setFitWidth(700);
+       imageView.setFitHeight(520);
+
+
+
+
+       StackPane viewer =
+               new StackPane(
+                       imageView
+               );
+
+
+       viewer.setPadding(
+               new Insets(20)
+       );
+
+
+       viewer.setStyle(
+               "-fx-background-color: #202020;"
+       );
+
+
+
+
+       Stage photoWindow =
+               new Stage();
+
+
+       photoWindow.initOwner(stage);
+
+
+       photoWindow.initModality(
+               Modality.NONE
+       );
+
+
+       photoWindow.setTitle(
+               "View Recovery Photo"
+       );
+
+
+       photoWindow.setScene(
+               new Scene(
+                       viewer,
+                       750,
+                       570
+               )
+       );
+
+
+
+
+       photoWindow.show();
+   }
+
+
+
+
+   //Activity card
+   private VBox activityCard(
+           AdvisedActivity a,
+           boolean patientView) {
+
+
+       VBox box =
+               card();
+
+
+
+
+       Label title =
+               heading(
+                       a.title
+               );
+
+
+
+
+       title.setStyle(
+               "-fx-font-size: 17px;" +
+                       "-fx-font-weight: bold;" +
+                       "-fx-text-fill: " +
+                       BLUE + ";"
+       );
+
+
+
+
+       Label date =
+               new Label(
+                       "Advised for: " +
+                               a.date.format(
+                                       DATE_FORMAT
+                               )
+               );
+
+
+
+
+       Label instructions =
+               new Label(
+                       a.instructions
+               );
+
+
+       instructions.setWrapText(true);
+
+
+
+
+       Label status =
+               new Label(
+                       a.completed
+                               ? "Status: Completed"
+                               : "Status: Pending"
+               );
+
+
+
+
+       status.setStyle(
+               "-fx-text-fill: " +
+                       (a.completed
+                               ? "#24864A"
+                               : "#B7791F") +
+                       ";"
+       );
+
+
+
+
+       box.getChildren().addAll(
+               title,
+               date,
+               instructions,
+               status
+       );
+
+
+
+
+       if (patientView) {
+
+
+           Button update =
+                   button(
+                           a.completed
+                                   ? "Mark Pending"
+                                   : "Mark Completed",
+                           BLUE,
+                           "white"
+                   );
+
+
+
+
+           update.setOnAction(e -> {
+
+
+               a.completed =
+                       !a.completed;
+
+
+               a.completedDate = a.completed ? LocalDate.now() : null;
+
+
+               showHome();
+           });
+
+
+
+
+           box.getChildren().add(
+                   update
+           );
+       }
+
+
+
+
+       return box;
+   }
+
+
+
+
+   //Create entry for Patients
+   //Will allow to select either note or photo
+   //Will allow to add caption
+   //If selecting photo, will choose from local computer
+   //Missing information will prompt user an alert
+   private void showAddEntry() {
+       BorderPane page = new BorderPane();
+       page.setStyle("-fx-background-color: white;");
+       page.setTop(header("New Recovery Entry", false));
+
+
+       VBox form = new VBox(17);
+       form.setPadding(new Insets(30));
+
+
+       DatePicker date = new DatePicker(selectedDate);
+       date.setMaxWidth(Double.MAX_VALUE);
+
+
+       ComboBox<String> type = new ComboBox<>();
+       type.getItems().addAll("Recovery Note", "Recovery Photo", "Activity Update", "Meal Entry");
+       type.setPromptText("Select entry type");
+       type.setMaxWidth(Double.MAX_VALUE);
+
+
+       // Workout information
+       TextField workoutName = new TextField();
+       workoutName.setPromptText("Example: walking or prescribed exercises");
+
+
+       TextField workoutMinutes = new TextField();
+       workoutMinutes.setPromptText("Enter whole minutes, for example 15");
+
+
+       ComboBox<String> effort = new ComboBox<>();
+       effort.getItems().addAll("Light", "Moderate", "Hard");
+       effort.setPromptText("Select effort level");
+       effort.setMaxWidth(Double.MAX_VALUE);
+
+
+       // Recovery questions
+       ComboBox<Integer> discomfort = new ComboBox<>();
+       for (int score = 0; score <= 10; score++) {
+           discomfort.getItems().add(score);
+       }
+       discomfort.setPromptText("Select a score");
+       discomfort.setMaxWidth(Double.MAX_VALUE);
+
+
+       ComboBox<String> planFollowed = new ComboBox<>();
+       planFollowed.getItems().addAll("Yes", "Partly", "No", "No plan assigned");
+       planFollowed.setPromptText("Select an answer");
+       planFollowed.setMaxWidth(Double.MAX_VALUE);
+
+
+       TextArea feedback = new TextArea();
+       feedback.setPromptText("What felt difficult, or what would you like "
+               + "your provider to know?");
+       feedback.setWrapText(true);
+       feedback.setPrefRowCount(3);
+
+
+       VBox workoutFields = new VBox(
+               10,
+               fieldLabel("Workout / activity name"), workoutName,
+               fieldLabel("Duration (minutes)"), workoutMinutes,
+               fieldLabel("How demanding was the activity?"), effort,
+               fieldLabel("Discomfort during activity (0 = none, 10 = highest)"), discomfort,
+               fieldLabel("Did you follow your assigned activity plan?"), planFollowed,
+               fieldLabel("Feedback or questions (optional)"), feedback
+       );
+       workoutFields.setStyle("-fx-background-color: #F0F5FC;"
+               + "-fx-background-radius: 12;"
+               + "-fx-padding: 18;");
+       workoutFields.setVisible(false);
+       workoutFields.setManaged(false);
+
+
+       // Pedro's meal tracking: meal type, name, macronutrients and optional photo.
+       ComboBox<String> mealType = new ComboBox<>();
+       mealType.getItems().addAll("Breakfast", "Lunch", "Dinner", "Snack");
+       mealType.setPromptText("Select meal type");
+       mealType.setMaxWidth(Double.MAX_VALUE);
+
+
+       TextField mealName = new TextField();
+       mealName.setPromptText("Example: Chicken and rice");
+       TextField protein = new TextField();
+       protein.setPromptText("Protein in grams (e.g. 25)");
+       TextField carbs = new TextField();
+       carbs.setPromptText("Carbs in grams (e.g. 40)");
+       TextField fat = new TextField();
+       fat.setPromptText("Fat in grams (e.g. 10)");
+
+
+       VBox mealFields = new VBox(10,
+               fieldLabel("Meal type"), mealType,
+               fieldLabel("Meal name"), mealName,
+               fieldLabel("Protein (g)"), protein,
+               fieldLabel("Carbohydrates (g)"), carbs,
+               fieldLabel("Fat (g)"), fat
+       );
+       mealFields.setStyle("-fx-background-color: #F0F5FC;"
+               + "-fx-background-radius: 12; -fx-padding: 18;");
+       mealFields.setVisible(false);
+       mealFields.setManaged(false);
+
+
+       Label noteLabel = fieldLabel("Recovery Note");
+       TextArea note = new TextArea();
+       note.setPromptText("Describe your recovery progress...");
+       note.setWrapText(true);
+       note.setPrefHeight(170);
 
         // Show workout questions when Activity Update is selected.
         type.valueProperty().addListener((observable, previous, selected) -> {
@@ -1446,9 +1944,10 @@ public class PostSurgeryRecoveryLogApp extends Application {
                     : "Describe your recovery progress...");
         });
 
-        Label photoName = new Label("No photo selected");
-        photoName.setStyle("-fx-text-fill: #777777;");
-        final String[] photoPath = {null};
+
+       Label photoName = new Label("No photo selected");
+       photoName.setStyle("-fx-text-fill: #777777;");
+       final String[] photoPath = {null};
 
         Button addPhoto = button("📷 Add Photo", PALE, BLUE);
         addPhoto.setMaxWidth(Double.MAX_VALUE);
@@ -1468,11 +1967,6 @@ public class PostSurgeryRecoveryLogApp extends Application {
                 photoName.setText(file.getName());
             }
         });
-// Show photo upload only when the selected entry type allows photos.
-        addPhoto.setVisible(false);
-        addPhoto.setManaged(false);
-        photoName.setVisible(false);
-        photoName.setManaged(false);
 
         type.valueProperty().addListener((observable, previous, selected) -> {
             boolean showPhoto = "Recovery Photo".equals(selected)
@@ -1493,52 +1987,57 @@ public class PostSurgeryRecoveryLogApp extends Application {
                 return;
             }
 
-            String text = note.getText().trim();
-            if ("Activity Update".equals(type.getValue())) {
-                if (workoutName.getText().trim().isEmpty()) {
-                    alert("Missing Workout", "Enter the workout or activity name.");
-                    workoutName.requestFocus();
-                    return;
-                }
 
-                int minutes;
-                try {
-                    minutes = Integer.parseInt(workoutMinutes.getText().trim());
-                    if (minutes <= 0) {
-                        throw new NumberFormatException();
-                    }
-                } catch (NumberFormatException exception) {
-                    alert("Invalid Duration", "Enter a positive whole number of minutes.");
-                    workoutMinutes.requestFocus();
-                    return;
-                }
+           String text = note.getText().trim();
+           if ("Activity Update".equals(type.getValue())) {
+               if (workoutName.getText().trim().isEmpty()) {
+                   alert("Missing Workout", "Enter the workout or activity name.");
+                   workoutName.requestFocus();
+                   return;
+               }
 
-                if (effort.getValue() == null
-                        || discomfort.getValue() == null
-                        || planFollowed.getValue() == null) {
-                    alert("Missing Answers", "Answer the effort, discomfort, "
-                            + "and activity plan questions.");
-                    return;
-                }
 
-                StringBuilder workoutSummary = new StringBuilder();
-                workoutSummary.append("Workout: ")
-                        .append(workoutName.getText().trim())
-                        .append("\nDuration: ").append(minutes).append(" minutes")
-                        .append("\nEffort: ").append(effort.getValue())
-                        .append("\nDiscomfort: ").append(discomfort.getValue())
-                        .append("/10")
-                        .append("\nFollowed assigned plan: ").append(planFollowed.getValue());
+               int minutes;
+               try {
+                   minutes = Integer.parseInt(workoutMinutes.getText().trim());
+                   if (minutes <= 0) {
+                       throw new NumberFormatException();
+                   }
+               } catch (NumberFormatException exception) {
+                   alert("Invalid Duration", "Enter a positive whole number of minutes.");
+                   workoutMinutes.requestFocus();
+                   return;
+               }
 
-                if (!feedback.getText().trim().isEmpty()) {
-                    workoutSummary.append("\nFeedback: ")
-                            .append(feedback.getText().trim());
-                }
-                if (!text.isEmpty()) {
-                    workoutSummary.append("\nAdditional note: ").append(text);
-                }
-                text = workoutSummary.toString();
-            }
+
+               if (effort.getValue() == null
+                       || discomfort.getValue() == null
+                       || planFollowed.getValue() == null) {
+                   alert("Missing Answers", "Answer the effort, discomfort, "
+                           + "and activity plan questions.");
+                   return;
+               }
+
+
+               StringBuilder workoutSummary = new StringBuilder();
+               workoutSummary.append("Workout: ")
+                       .append(workoutName.getText().trim())
+                       .append("\nDuration: ").append(minutes).append(" minutes")
+                       .append("\nEffort: ").append(effort.getValue())
+                       .append("\nDiscomfort: ").append(discomfort.getValue())
+                       .append("/10")
+                       .append("\nFollowed assigned plan: ").append(planFollowed.getValue());
+
+
+               if (!feedback.getText().trim().isEmpty()) {
+                   workoutSummary.append("\nFeedback: ")
+                           .append(feedback.getText().trim());
+               }
+               if (!text.isEmpty()) {
+                   workoutSummary.append("\nAdditional note: ").append(text);
+               }
+               text = workoutSummary.toString();
+           }
 
             if ("Meal Entry".equals(type.getValue())) {
                 if (mealType.getValue() == null || mealName.getText().trim().isEmpty()) {
@@ -1572,11 +2071,6 @@ public class PostSurgeryRecoveryLogApp extends Application {
                 }
                 text = mealSummary.toString();
             }
-// Check required information for recovery notes and photos.
-            if ("Recovery Note".equals(type.getValue()) && text.isEmpty()) {
-                alert("Missing Information", "Please enter a recovery note.");
-                return;
-            }
 
             if ("Recovery Photo".equals(type.getValue()) && photoPath[0] == null) {
                 alert("Missing Information", "Please select a recovery photo.");
@@ -1597,170 +2091,229 @@ public class PostSurgeryRecoveryLogApp extends Application {
             showHome();
         });
 
-        form.getChildren().addAll(
-                fieldLabel("Entry Date"), date,
-                fieldLabel("Entry Type"), type,
-                workoutFields, mealFields, noteLabel, note,
-                addPhoto, photoName, save
-        );
 
-        ScrollPane scroll = new ScrollPane(form);
-        scroll.setFitToWidth(true);
-        page.setCenter(scroll);
-        display(page);
-    }
+       form.getChildren().addAll(
+               fieldLabel("Entry Date"), date,
+               fieldLabel("Entry Type"), type,
+               workoutFields, mealFields, noteLabel, note,
+               addPhoto, photoName, save
+       );
 
 
-    //Create add acitivty
-    //Will allows providers to set an event to patients with the
-    //following: instructions, date, title
-    private void showAddActivity() {
-
-        BorderPane page =
-                new BorderPane();
+       ScrollPane scroll = new ScrollPane(form);
+       scroll.setFitToWidth(true);
+       page.setCenter(scroll);
+       display(page);
+   }
 
 
-        page.setStyle(
-                "-fx-background-color: white;"
-        );
 
 
-        page.setTop(
-                header(
-                        "Create Advised Activity",
-                        false
-                )
-        );
+   //Create add acitivty
+   //Will allows providers to set an event to patients with the
+   //following: instructions, date, title
+   private void showAddActivity() {
 
 
-        VBox form =
-                new VBox(18);
-
-        form.setPadding(
-                new Insets(30)
-        );
+       BorderPane page =
+               new BorderPane();
 
 
-        TextField title =
-                new TextField();
 
 
-        title.setPromptText(
-                "Example: Daily Walking"
-        );
+       page.setStyle(
+               "-fx-background-color: white;"
+       );
 
 
-        TextArea instructions =
-                new TextArea();
 
 
-        instructions.setPromptText(
-                "Enter the provider's advised activity..."
-        );
+       page.setTop(
+               header(
+                       "Create Advised Activity",
+                       false
+               )
+       );
 
 
-        instructions.setWrapText(true);
-
-        instructions.setPrefHeight(160);
 
 
-        DatePicker date =
-                new DatePicker(
-                        LocalDate.now()
-                );
+       VBox form =
+               new VBox(18);
 
 
-        date.setMaxWidth(
-                Double.MAX_VALUE
-        );
+       form.setPadding(
+               new Insets(30)
+       );
 
 
-        Button save =
-                button(
-                        "Save Advised Activity",
-                        BLUE,
-                        "white"
-                );
 
 
-        save.setMaxWidth(
-                Double.MAX_VALUE
-        );
+       TextField title =
+               new TextField();
 
 
-        save.setOnAction(e -> {
-
-            String name =
-                    title.getText()
-                            .trim();
 
 
-            String details =
-                    instructions.getText()
-                            .trim();
+       title.setPromptText(
+               "Example: Daily Walking"
+       );
 
 
-            if (name.isEmpty() ||
-                    details.isEmpty() ||
-                    date.getValue() == null) {
-
-                alert(
-                        "Missing Information",
-                        "Complete all activity fields."
-                );
-
-                return;
-            }
 
 
-            activities.add(
-                    new AdvisedActivity(
-                            name,
-                            details,
-                            date.getValue()
-                    )
-            );
+       TextArea instructions =
+               new TextArea();
 
 
-            unreadReminder = true;
-
-            showHome();
-        });
 
 
-        form.getChildren().addAll(
-
-                fieldLabel(
-                        "Activity Title"
-                ),
-                title,
-
-                fieldLabel(
-                        "Provider Instructions"
-                ),
-                instructions,
-
-                fieldLabel(
-                        "Activity Date"
-                ),
-                date,
-
-                save
-        );
+       instructions.setPromptText(
+               "Enter the provider's advised activity..."
+       );
 
 
-        ScrollPane scroll =
-                new ScrollPane(form);
-
-        scroll.setFitToWidth(true);
-
-        page.setCenter(scroll);
-
-        display(page);
-    }
 
 
-    public static void main(String[] args) {
-        launch(args);
-    }
+       instructions.setWrapText(true);
+
+
+       instructions.setPrefHeight(160);
+
+
+
+
+       DatePicker date =
+               new DatePicker(
+                       LocalDate.now()
+               );
+
+
+
+
+       date.setMaxWidth(
+               Double.MAX_VALUE
+       );
+
+
+
+
+       Button save =
+               button(
+                       "Save Advised Activity",
+                       BLUE,
+                       "white"
+               );
+
+
+
+
+       save.setMaxWidth(
+               Double.MAX_VALUE
+       );
+
+
+
+
+       save.setOnAction(e -> {
+
+
+           String name =
+                   title.getText()
+                           .trim();
+
+
+
+
+           String details =
+                   instructions.getText()
+                           .trim();
+
+
+
+
+           if (name.isEmpty() ||
+                   details.isEmpty() ||
+                   date.getValue() == null) {
+
+
+               alert(
+                       "Missing Information",
+                       "Complete all activity fields."
+               );
+
+
+               return;
+           }
+
+
+
+
+           activities.add(
+                   new AdvisedActivity(
+                           name,
+                           details,
+                           date.getValue()
+                   )
+           );
+
+
+
+
+           unreadReminder = true;
+
+
+           showHome();
+       });
+
+
+
+
+       form.getChildren().addAll(
+
+
+               fieldLabel(
+                       "Activity Title"
+               ),
+               title,
+
+
+               fieldLabel(
+                       "Provider Instructions"
+               ),
+               instructions,
+
+
+               fieldLabel(
+                       "Activity Date"
+               ),
+               date,
+
+
+               save
+       );
+
+
+
+
+       ScrollPane scroll =
+               new ScrollPane(form);
+
+
+       scroll.setFitToWidth(true);
+
+
+       page.setCenter(scroll);
+
+
+       display(page);
+   }
+
+
+
+
+   public static void main(String[] args) {
+       launch(args);
+   }
 }
+
