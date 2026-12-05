@@ -407,51 +407,30 @@ public class PostSurgeryRecoveryLogApp extends Application {
 
 
   private void alert(String title, String message) {
+    Alert a = new Alert(Alert.AlertType.WARNING);
 
+    a.initOwner(stage);
+    a.initModality(Modality.WINDOW_MODAL);
 
+    a.setTitle(title);
+    a.setHeaderText(null);
+    a.setContentText(message);
 
-
-      Alert a = new Alert(Alert.AlertType.WARNING);
-
-
-
-
-      a.setTitle(title);
-      a.setHeaderText(null);
-      a.setContentText(message);
-
-
-
-
-      a.showAndWait();
-  }
-
-
-
-
-
-
-
+    a.showAndWait();
+}
 
   private void info(String title, String message) {
+    Alert a = new Alert(Alert.AlertType.INFORMATION);
 
+    a.initOwner(stage);
+    a.initModality(Modality.WINDOW_MODAL);
 
+    a.setTitle(title);
+    a.setHeaderText(null);
+    a.setContentText(message);
 
-
-      Alert a = new Alert(Alert.AlertType.INFORMATION);
-
-
-
-
-      a.setTitle(title);
-      a.setHeaderText(null);
-      a.setContentText(message);
-
-
-
-
-      a.showAndWait();
-  }
+    a.show();
+   }
 
 
 
@@ -1083,12 +1062,12 @@ bar.setRight(actions);
       if (streak.hasStreak()) {
           StringBuilder message = new StringBuilder("Great job, ")
                   .append(loggedInName).append("! ");
-          if (streak.recoveryDays > 1) {
+          if (streak.recoveryDays > 0) {
               message.append("You updated your recovery log ")
                       .append(streak.recoveryDays)
                       .append(" days in a row. ");
           }
-          if (streak.activityDays > 1) {
+          if (streak.activityDays > 0) {
               message.append("You recorded or completed activities ")
                       .append(streak.activityDays)
                       .append(" days in a row. ");
@@ -1096,8 +1075,10 @@ bar.setRight(actions);
           message.append("Keep up the great work!");
           streakMessage = new Label(message.toString());
           streakMessage.setStyle(
-                  "-fx-font-size: 15px; -fx-font-weight: bold; " +
-                          "-fx-text-fill: #24864A;"
+                  "-fx-font-family: 'Arial';" +
+                  "-fx-font-size: 14px;" +
+                  "-fx-font-weight: normal;" +
+                  "-fx-text-fill: #24864A;"
           );
       } else {
           streakMessage = new Label(
@@ -1109,7 +1090,10 @@ bar.setRight(actions);
 
 
 
-      streakMessage.setWrapText(true);
+      streakMessage.setWrapText(true); 
+
+      streakMessage.setLineSpacing(4); 
+      streakMessage.setMaxWidth(Double.MAX_VALUE);
 
 
 

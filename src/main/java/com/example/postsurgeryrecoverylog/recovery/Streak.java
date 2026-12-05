@@ -5,45 +5,85 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-//Tracks consecutive days of recovery logging and completed activities.
 public class Streak {
 
     public int recoveryDays;
     public int activityDays;
 
-    public Streak(List<RecoveryEntry> entries, List<AdvisedActivity> activities) {
-        recoveryDays = countConsecutiveDays(getRecoveryDates(entries));
-        activityDays = countConsecutiveDays(getCompletedActivityDates(activities));
+    public Streak(List<RecoveryEntry> entries,
+                  List<AdvisedActivity> activities) {
+
+        updateStreaks(entries, activities);
     }
 
-    private static Set<LocalDate> getRecoveryDates(List<RecoveryEntry> entries) {
-        Set<LocalDate> dates = new HashSet<>();
+    public void updateStreaks(List<RecoveryEntry> entries,
+                              List<AdvisedActivity> activities) {
 
-        for (RecoveryEntry entry : entries) {
-            dates.add(entry.date);
-        }
+        recoveryDays = countConsecutiveDays(
+                getRecoveryDates(entries));
 
-        return dates;
+        activityDays = countConsecutiveDays(
+                getActivityDates(entries, activities));
     }
 
-    private static Set<LocalDate> getCompletedActivityDates(
-            List<AdvisedActivity> activities) {
+    // Collect dates containing recovery entries.
+    private static Set<LocalDate> getRecoveryDates(
+            List<RecoveryEntry> entries) {
 
         Set<LocalDate> dates = new HashSet<>();
 
-        for (AdvisedActivity activity : activities) {
-            if (activity.completed && activity.completedDate != null) {
-                dates.add(activity.completedDate);
+        if (entries != null) {
+            for (RecoveryEntry entry : entries) {
+                if (entry != null && entry.date != null) {
+                    dates.add(entry.date);
+                }
             }
         }
 
         return dates;
     }
 
-    private static int countConsecutiveDays(Set<LocalDate> dates) {
+    // Collect recorded and completed activity dates.
+    private static Set<LocalDate> getActivityDates(
+            List<RecoveryEntry> entries,
+            List<AdvisedActivity> activities) {
+
+        Set<LocalDate> dates = new HashSet<>();
+
+        // Count activity updates from the recovery log.
+        if (entries != null) {
+            for (RecoveryEntry entry : entries) {
+                if (entry != null
+                        && entry.date != null
+                        && "Activity Update".equals(entry.type)) {
+
+                    dates.add(entry.date);
+                }
+            }
+        }
+
+        // Count completed provider-advised activities.
+        if (activities != null) {
+            for (AdvisedActivity activity : activities) {
+                if (activity != null
+                        && activity.completed
+                        && activity.completedDate != null) {
+
+                    dates.add(activity.completedDate);
+                }
+            }
+        }
+
+        return dates;
+    }
+
+    // Count consecutive days.
+    private static int countConsecutiveDays(
+            Set<LocalDate> dates) {
+
         LocalDate day = LocalDate.now();
 
-        // Keep yesterday's streak active until the user records something today.
+        // Preserve yesterday's streak until today ends.
         if (!dates.contains(day)) {
             day = day.minusDays(1);
         }
@@ -59,6 +99,14 @@ public class Streak {
     }
 
     public boolean hasStreak() {
-        return recoveryDays > 1 || activityDays > 1;
+        return recoveryDays > 0 || activityDays > 0;
+    }
+
+    public boolean hasRecoveryStreak() {
+        return recoveryDays > 0;
+    }
+
+    public boolean hasActivityStreak() {
+        return activityDays > 0;
     }
 }
