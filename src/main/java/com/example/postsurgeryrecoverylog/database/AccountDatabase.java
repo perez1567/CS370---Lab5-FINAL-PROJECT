@@ -15,7 +15,9 @@ import javax.crypto.spec.PBEKeySpec;
 
 public class AccountDatabase {
 
-    private static final String URL = "jdbc:sqlite:patient_accounts.db";
+    private static final String URL = "jdbc:sqlite:" +
+        System.getProperty("user.home") +
+        "/patient_accounts.db";
 
     public static void initialize() throws SQLException {
 

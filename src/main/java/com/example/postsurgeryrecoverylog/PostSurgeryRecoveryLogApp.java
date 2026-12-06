@@ -3076,12 +3076,6 @@ if (!hasEntriesForDate) {
           );
 
 
-
-
-
-
-
-
           unreadReminder = true;
 
 
@@ -3090,17 +3084,7 @@ if (!hasEntriesForDate) {
           showHome();
       });
 
-
-
-
-
-
-
-
       form.getChildren().addAll(
-
-
-
 
               fieldLabel(
                       "Activity Title"
@@ -3108,31 +3092,18 @@ if (!hasEntriesForDate) {
               title,
 
 
-
-
               fieldLabel(
                       "Provider Instructions"
               ),
               instructions,
-
-
-
 
               fieldLabel(
                       "Activity Date"
               ),
               date,
 
-
-
-
               save
       );
-
-
-
-
-
 
 
 
@@ -3140,26 +3111,12 @@ if (!hasEntriesForDate) {
               new ScrollPane(form);
 
 
-
-
       scroll.setFitToWidth(true);
-
-
-
 
       page.setCenter(scroll);
 
-
-
-
       display(page);
   }
-
-
-
-
-
-
 
 
   public static void main(String[] args) {
